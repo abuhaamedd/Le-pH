@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le Laboratoire du pH | مختبر الأس الهيدروجيني</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{font-family:'Rubik','Cairo',sans-serif}
+[dir="rtl"] *{font-family:'Cairo','Rubik',sans-serif}
+body{background:linear-gradient(135deg,#0f172a,#14532d 45%,#581c87);min-height:100vh}
+.glass{background:rgba(255,255,255,.96);backdrop-filter:blur(8px)}
+.cardHover{transition:.25s}.cardHover:hover{transform:translateY(-4px) scale(1.02)}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.floaty{animation:floaty 3s ease-in-out infinite}
+@keyframes bubbleUp{0%{transform:translateY(0) scale(1);opacity:.9}100%{transform:translateY(-170px) scale(1.4);opacity:0}}
+.bubble{position:absolute;border-radius:9999px;background:rgba(255,255,255,.55);animation:bubbleUp 3s linear infinite}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.shake{animation:shake .45s}
+@keyframes popIn{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.pop{animation:popIn .4s ease}
+@keyframes ionFloat{0%,100%{transform:translate(0,0) rotate(-3deg)}50%{transform:translate(8px,-14px) rotate(4deg)}}
+.ion{position:absolute;padding:4px 7px;border-radius:9999px;font-size:11px;font-weight:800;color:#fff;box-shadow:0 4px 10px rgba(0,0,0,.25);animation:ionFloat 3.2s ease-in-out infinite;white-space:nowrap}
+.peri{min-width:760px;display:grid;grid-template-columns:repeat(18,minmax(38px,1fr));gap:4px}
+.el{aspect-ratio:1;border-radius:10px;color:white;font-weight:800;font-size:13px;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:.2s;border:2px solid rgba(255,255,255,.35)}
+.el:hover{transform:scale(1.12);z-index:5}
+.el small{font-size:8px;font-weight:600}
+.el-found{outline:4px solid #facc15;box-shadow:0 0 18px #facc15}
+.empty-cell{aspect-ratio:1}
+.ph-scale{background:linear-gradient(90deg,#ef4444,#f97316,#facc15,#22c55e,#14b8a6,#3b82f6,#8b5cf6,#ec4899);height:22px;border-radius:9999px;position:relative}
+.ph-marker{position:absolute;top:-8px;width:6px;height:38px;background:#111827;border-radius:99px;border:2px solid white;transition:left .5s}
+.beaker{width:270px;height:320px;margin:auto;position:relative;border:5px solid #e0f2fe;border-top:none;border-radius:0 0 45px 45px;overflow:hidden;background:rgba(255,255,255,.25)}
+.beaker:before{content:"";position:absolute;top:0;left:-10px;right:-10px;height:8px;background:#e0f2fe;border-radius:99px}
+.water{position:absolute;left:0;right:0;bottom:0;height:72%;transition:background .6s}
+.atomBtn{width:72px;height:72px;border-radius:9999px;color:#fff;font-size:24px;font-weight:900;box-shadow:0 8px 20px rgba(0,0,0,.3);transition:.2s}
+.atomBtn:hover{transform:scale(1.12) rotate(-3deg)}
+.confetti{position:fixed;width:10px;height:16px;z-index:9999;pointer-events:none;animation:fall 1.4s linear forwards}
+@keyframes fall{to{transform:translateY(420px) rotate(720deg);opacity:0}}
+details summary{cursor:pointer}
+.mol-bond{height:8px;background:#111827;border-radius:99px;flex:1;position:relative}
+.mol-bond:after{content:"➜";position:absolute;top:-18px;left:45%;font-size:18px}
+.pill.active{background:#7c3aed!important;color:white!important;transform:scale(1.05)}
+.optBtn{text-align:start}
+[dir="rtl"] .optBtn{text-align:right}
+.progressGlow{box-shadow:0 0 15px #22c55e}
+input[type=range]{accent-color:#7c3aed}
+</style>
+</head>
+<body class="text-slate-800">
+
+<header class="sticky top-0 z-50 bg-slate-900/90 backdrop-blur text-white shadow-xl">
+  <div class="max-w-7xl mx-auto px-3 py-3 flex flex-wrap items-center gap-3 justify-between">
+    <div class="flex items-center gap-3">
+      <div class="text-4xl floaty">🧪</div>
+      <div>
+        <h1 class="font-black text-lg md:text-2xl leading-none" data-i18n="title">Le Laboratoire du pH</h1>
+        <p class="text-xs md:text-sm text-cyan-200" data-i18n="subtitle">Acides, eau et ions H₃O⁺ / HO⁻</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap">
+      <button onclick="setLang('fr')" id="btnFr" class="px-3 py-2 rounded-full bg-white text-slate-900 font-bold">🇫🇷 FR</button>
+      <button onclick="setLang('ar')" id="btnAr" class="px-3 py-2 rounded-full bg-white/20 font-bold">🇲🇦 العربية</button>
+      <button onclick="toggleSound()" id="soundBtn" class="px-3 py-2 rounded-full bg-white/20 font-bold">🔊</button>
+      <div class="px-4 py-2 rounded-full bg-yellow-400 text-slate-900 font-black">🏆 <span id="score">0</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto p-3 md:p-6">
+
+<!-- START -->
+<section id="startScreen" class="glass rounded-3xl shadow-2xl overflow-hidden pop">
+  <div class="bg-gradient-to-r from-cyan-500 via-green-500 to-purple-600 text-white p-6 md:p-10 text-center relative overflow-hidden">
+    <div class="text-7xl md:text-8xl mb-3">⚗️ 🧫 💧</div>
+    <h2 class="text-3xl md:text-5xl font-black mb-3" data-i18n="heroTitle">Explore le pH, construis HCl et deviens maître des ions !</h2>
+    <p class="max-w-3xl mx-auto text-base md:text-lg" data-i18n="heroText">Utilise le tableau de Mendeleïev, trouve H, Cl, O et Na, construis des molécules, observe le transfert de proton H⁺ vers H₂O et comprends pourquoi H₃O⁺ et HO⁻ viennent de l’auto-ionisation de l’eau.</p>
+    <button onclick="startGame()" class="mt-6 bg-yellow-400 hover:bg-yellow-300 text-slate-900 text-xl font-black px-8 py-4 rounded-full shadow-xl cardHover" data-i18n="startBtn">▶ Commencer l’aventure</button>
+  </div>
+
+  <div class="grid md:grid-cols-3 gap-4 p-5">
+    <div class="bg-red-50 border-2 border-red-200 rounded-2xl p-4 cardHover">
+      <div class="text-4xl">🍋</div><h3 class="font-black text-red-700" data-i18n="whatPh">Qu’est-ce que le pH ?</h3>
+      <p class="text-sm" data-i18n="whatPhText">pH = −log[H₃O⁺]. Il mesure l’acidité. pH &lt; 7 : acide, pH = 7 : neutre, pH &gt; 7 : basique (à 25°C).</p>
+    </div>
+    <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-4 cardHover">
+      <div class="text-4xl">💧</div><h3 class="font-black text-blue-700" data-i18n="autoTitle">Auto-ionisation de l’eau</h3>
+      <p class="text-sm" data-i18n="autoText">2 H₂O ⇌ H₃O⁺ + HO⁻. Dans l’eau pure, [H₃O⁺]=[HO⁻]=10⁻⁷ mol/L donc pH=7. Produit ionique : [H₃O⁺]×[HO⁻]=10⁻¹⁴.</p>
+    </div>
+    <div class="bg-purple-50 border-2 border-purple-200 rounded-2xl p-4 cardHover">
+      <div class="text-4xl">🔗</div><h3 class="font-black text-purple-700" data-i18n="bondTitle">Liaison H–Cl : covalente polaire</h3>
+      <p class="text-sm" data-i18n="bondText">χ(H)=2,20 et χ(Cl)=3,16. Différence = 0,96 : le doublet est attiré vers Cl. H porte δ+ et Cl δ−. Ce n’est pas ionique dans HCl gazeux/moléculaire.</p>
+    </div>
+  </div>
+
+  <div class="px-5 pb-6 grid md:grid-cols-2 gap-4">
+    <div class="bg-slate-100 rounded-2xl p-4">
+      <h3 class="font-black mb-2" data-i18n="missions">🎯 Tes missions</h3>
+      <ol class="list-decimal list-inside text-sm space-y-1" id="missionList"></ol>
+    </div>
+    <div class="rounded-2xl p-4 text-white bg-slate-900">
+      <h3 class="font-black mb-2" data-i18n="scaleTitle">🌈 Échelle de pH</h3>
+      <div class="ph-scale my-4"><div class="ph-marker" style="left:50%"></div></div>
+      <div class="flex justify-between text-xs font-bold"><span>0</span><span>2 🍋</span><span>7 💧</span><span>10 🧼</span><span>14</span></div>
+      <p class="text-xs mt-3 text-cyan-100" data-i18n="scaleText">Rouge = très acide • Vert = neutre • Violet = très basique. Chaque unité de pH multiplie/divise [H₃O⁺] par 10 !</p>
+    </div>
+  </div>
+</section>
+
+<!-- GAME -->
+<section id="gameScreen" class="hidden">
+  <div class="glass rounded-3xl p-4 shadow-xl mb-4">
+    <div class="flex flex-wrap justify-between gap-2 items-center mb-3">
+      <div class="font-black text-lg"><span data-i18n="level">Niveau</span> <span id="levelNum">1</span>/5</div>
+      <div class="text-sm font-bold text-purple-700" id="rankText">🧑‍🔬 Apprenti chimiste</div>
+    </div>
+    <div class="w-full bg-slate-200 rounded-full h-4 overflow-hidden"><div id="progressBar" class="h-full bg-gradient-to-r from-green-400 to-purple-500 progressGlow transition-all duration-700" style="width:5%"></div></div>
+    <div class="flex gap-2 mt-4 overflow-x-auto pb-1" id="navPills">
+      <button onclick="goLevel(1)" class="pill active whitespace-nowrap px-4 py-2 bg-slate-200 rounded-full font-bold text-sm" data-pill="1">1. 🔎 <span data-i18n="nav1">Éléments</span></button>
+      <button onclick="goLevel(2)" class="pill whitespace-nowrap px-4 py-2 bg-slate-200 rounded-full font-bold text-sm" data-pill="2">2. 🧩 <span data-i18n="nav2">Molécules</span></button>
+      <button onclick="goLevel(3)" class="pill whitespace-nowrap px-4 py-2 bg-slate-200 rounded-full font-bold text-sm" data-pill="3">3. ⚗️ <span data-i18n="nav3">Laboratoire</span></button>
+      <button onclick="goLevel(4)" class="pill whitespace-nowrap px-4 py-2 bg-slate-200 rounded-full font-bold text-sm" data-pill="4">4. 🌈 <span data-i18n="nav4">Tri pH</span></button>
+      <button onclick="goLevel(5)" class="pill whitespace-nowrap px-4 py-2 bg-slate-200 rounded-full font-bold text-sm" data-pill="5">5. 🏆 <span data-i18n="nav5">Quiz final</span></button>
+    </div>
+  </div>
+
+  <!-- LEVEL 1 -->
+  <div id="lvl1" class="level-section glass rounded-3xl p-4 md:p-6 shadow-xl">
+    <h2 class="text-2xl md:text-3xl font-black" data-i18n="l1Title">🔎 Mission 1 : Chasse aux éléments dans le tableau de Mendeleïev</h2>
+    <p class="mt-2" data-i18n="l1Text">Clique sur les éléments demandés. Observe leur numéro atomique Z, leur famille et leur électronégativité χ.</p>
+    <div class="grid lg:grid-cols-3 gap-4 mt-4">
+      <div class="lg:col-span-2 overflow-x-auto bg-slate-900 rounded-2xl p-3"><div id="periodic" class="peri"></div>
+      <div class="flex gap-2 mt-2 text-xs text-white flex-wrap"><span class="bg-red-500 px-2 py-1 rounded">Alcalins</span><span class="bg-cyan-600 px-2 py-1 rounded">Non-métaux</span><span class="bg-green-600 px-2 py-1 rounded">Halogènes</span><span class="bg-purple-500 px-2 py-1 rounded">Gaz nobles</span><span class="bg-orange-500 px-2 py-1 rounded">Métaux</span></div></div>
+      <div class="space-y-3">
+        <div class="bg-yellow-50 border-2 border-yellow-300 rounded-2xl p-4">
+          <div class="font-black" data-i18n="find">🎯 Trouve :</div>
+          <div id="targetPrompt" class="text-xl font-black text-purple-700 mt-1"></div>
+          <div id="targetHint" class="text-sm mt-1"></div>
+        </div>
+        <div class="bg-white border rounded-2xl p-4 min-h-[130px]" id="elementInfo"></div>
+        <div>
+          <div class="font-black mb-2" data-i18n="inventory">🎒 Ton inventaire</div>
+          <div id="inventory" class="grid grid-cols-4 gap-2"></div>
+        </div>
+        <button id="next1" onclick="unlockAndGo(2)" class="hidden w-full bg-green-500 text-white font-black py-3 rounded-full text-lg" data-i18n="next">Niveau suivant ➜</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL 2 -->
+  <div id="lvl2" class="level-section hidden glass rounded-3xl p-4 md:p-6 shadow-xl">
+    <h2 class="text-2xl md:text-3xl font-black" data-i18n="l2Title">🧩 Mission 2 : Construis HCl puis H₂O</h2>
+    <p class="mt-2" data-i18n="l2Text">Clique sur les atomes pour les ajouter dans la zone de construction, puis valide. Attention aux proportions !</p>
+    <div class="bg-purple-50 border-2 border-purple-200 rounded-2xl p-4 mt-3">
+      <div class="font-black text-purple-800" id="buildTarget"></div>
+      <div class="text-sm" data-i18n="buildHelp">HCl : 1 H + 1 Cl • H₂O : 2 H + 1 O. La molécule d’eau sera nécessaire pour recevoir le proton H⁺.</div>
+    </div>
+    <div class="grid md:grid-cols-3 gap-4 mt-4">
+      <div class="flex md:flex-col gap-3 justify-center items-center bg-slate-100 rounded-2xl p-4">
+        <button class="atomBtn bg-slate-100 !text-slate-800 border-4 border-slate-300" onclick="addAtom('H')">H</button>
+        <button class="atomBtn bg-green-500" onclick="addAtom('Cl')">Cl</button>
+        <button class="atomBtn bg-red-500" onclick="addAtom('O')">O</button>
+      </div>
+      <div class="md:col-span-2">
+        <div id="workArea" class="min-h-[130px] bg-white border-4 border-dashed border-cyan-300 rounded-2xl flex flex-wrap gap-3 items-center justify-center p-4"></div>
+        <div class="flex gap-2 mt-3 flex-wrap">
+          <button onclick="validateBuild()" class="flex-1 bg-purple-600 text-white font-black py-3 rounded-full" data-i18n="validate">✅ Valider la molécule</button>
+          <button onclick="clearBuild()" class="px-5 bg-slate-200 font-bold rounded-full" data-i18n="clear">Effacer</button>
+        </div>
+        <div id="moleculeShow" class="mt-4"></div>
+        <button id="next2" onclick="unlockAndGo(3)" class="hidden w-full mt-3 bg-green-500 text-white font-black py-3 rounded-full text-lg" data-i18n="next">Niveau suivant ➜</button>
+      </div>
+    </div>
+    <details class="mt-4 bg-yellow-50 rounded-2xl p-4 border border-yellow-200"><summary class="font-black" data-i18n="theoryBond">📚 Théorie : pourquoi H–Cl est polaire ?</summary>
+    <p class="text-sm mt-2" data-i18n="theoryBondText">Cl est plus électronégatif que H. Le doublet liant est plus proche de Cl : Cl δ−, H δ+. C’est une liaison covalente polaire (polarisée). Lors de la dissolution, cette polarité aide l’eau à arracher H⁺, mais H⁺ libre n’existe presque pas en solution : il se fixe sur H₂O.</p></details>
+  </div>
+
+  <!-- LEVEL 3 LAB -->
+  <div id="lvl3" class="level-section hidden glass rounded-3xl p-4 md:p-6 shadow-xl">
+    <h2 class="text-2xl md:text-3xl font-black" data-i18n="l3Title">⚗️ Mission 3 : Laboratoire — dissolution de HCl dans l’eau</h2>
+    <p class="mt-2 font-semibold text-center bg-slate-900 text-white rounded-full py-2 px-3">HCl + H₂O → H₃O⁺ + Cl⁻ &nbsp; | &nbsp; 2 H₂O ⇌ H₃O⁺ + HO⁻</p>
+
+    <div class="bg-cyan-50 border-2 border-cyan-200 rounded-2xl p-4 mt-4">
+      <h3 class="font-black" data-i18n="transferTitle">👀 Transfert de proton : HCl donne H⁺ à H₂O</h3>
+      <div class="grid md:grid-cols-3 gap-3 items-center text-center mt-3">
+        <div id="stageA" class="bg-white rounded-2xl p-3 transition-all duration-500">
+          <div class="flex items-center justify-center gap-1"><span class="w-10 h-10 rounded-full bg-slate-100 border-2 grid place-items-center font-black">H<sup class="text-red-500">δ+</sup></span><span class="w-8 h-2 bg-slate-800 rounded"></span><span class="w-12 h-12 rounded-full bg-green-500 text-white grid place-items-center font-black">Cl<sup>δ−</sup></span></div>
+          <div class="font-bold mt-1">HCl</div><div class="text-xs" data-i18n="stage1">Liaison covalente polaire H–Cl</div>
+        </div>
+        <div id="stageB" class="bg-white rounded-2xl p-3 transition-all duration-500">
+          <div class="text-4xl">💧 H₂O</div><div class="text-xs mt-1" data-i18n="stage2">L’oxygène de l’eau attire H⁺ grâce à ses doublets</div>
+          <button onclick="playTransfer()" class="mt-2 bg-cyan-600 text-white px-4 py-2 rounded-full font-black" data-i18n="playTransfer">▶ Voir le transfert H⁺</button>
+        </div>
+        <div id="stageC" class="bg-white rounded-2xl p-3 opacity-40 transition-all duration-500">
+          <div class="text-3xl">🔴 H₃O⁺ &nbsp; 🟢 Cl⁻</div><div class="text-xs mt-1" data-i18n="stage3">Produits : ion oxonium/hydronium + ion chlorure</div>
+        </div>
+      </div>
+      <div id="transferText" class="text-sm font-bold text-center mt-3 text-cyan-800"></div>
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-4 mt-4">
+      <div class="text-center">
+        <div class="beaker"><div id="labWater" class="water" style="background:#38bdf8"><div id="ionLayer" class="absolute inset-0"></div></div></div>
+        <div class="font-black mt-2"><span data-i18n="beaker">Bécher</span> : <span id="beakerLabel">H₂O pure</span></div>
+      </div>
+      <div class="space-y-3">
+        <div class="bg-slate-900 text-white rounded-2xl p-4 text-center">
+          <div class="text-sm" data-i18n="phMeter">pH-mètre</div><div id="phValue" class="text-6xl font-black">7.0</div><div id="phClass" class="font-bold text-green-300">Neutre</div>
+          <div class="ph-scale mt-3"><div id="phMarkerLab" class="ph-marker" style="left:50%"></div></div><div class="flex justify-between text-[10px]"><span>0</span><span>7</span><span>14</span></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-sm">
+          <div class="bg-red-50 border border-red-200 rounded-xl p-2">[H₃O⁺]<br><b id="concH">1.0×10⁻⁷</b> mol/L<div class="bg-slate-200 h-3 rounded mt-1"><div id="barH" class="bg-red-500 h-3 rounded" style="width:50%"></div></div></div>
+          <div class="bg-blue-50 border border-blue-200 rounded-xl p-2">[HO⁻]<br><b id="concOH">1.0×10⁻⁷</b> mol/L<div class="bg-slate-200 h-3 rounded mt-1"><div id="barOH" class="bg-blue-500 h-3 rounded" style="width:50%"></div></div></div>
+        </div>
+        <p class="text-xs bg-yellow-50 border border-yellow-200 rounded-xl p-2" data-i18n="keNote">⚖️ Toujours : [H₃O⁺]×[HO⁻]=10⁻¹⁴ à 25°C. Si [H₃O⁺] ↑, alors [HO⁻] ↓.</p>
+      </div>
+      <div class="space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="addAcid()" class="bg-red-500 text-white font-black py-3 rounded-2xl cardHover">➕ HCl<br><span class="text-xs font-normal">acide fort</span></button>
+          <button onclick="addBase()" class="bg-blue-600 text-white font-black py-3 rounded-2xl cardHover">➕ NaOH<br><span class="text-xs font-normal">base forte</span></button>
+          <button onclick="resetLab()" class="bg-slate-200 font-bold py-2 rounded-2xl" data-i18n="resetWater">💧 Eau pure</button>
+          <button onclick="addWaterDilute()" class="bg-cyan-100 font-bold py-2 rounded-2xl" data-i18n="dilute">Diluer (+eau)</button>
+        </div>
+        <div class="bg-white border rounded-2xl p-3"><div class="font-black mb-2" data-i18n="labGoals">🎯 Objectifs du labo</div><ul id="labGoals" class="text-sm space-y-1"></ul></div>
+        <div class="bg-orange-50 border-2 border-orange-300 rounded-2xl p-3 text-sm"><b data-i18n="misconTitle">⚠️ Idée fausse à éviter :</b><br><span data-i18n="misconText">La dissolution de HCl ne crée PAS H₃O⁺ et HO⁻ en quantités égales. HCl crée H₃O⁺ + Cl⁻. HO⁻ vient seulement de l’auto-ionisation de l’eau et diminue quand on ajoute un acide.</span></div>
+        <button id="next3" onclick="unlockAndGo(4)" class="hidden w-full bg-green-500 text-white font-black py-3 rounded-full text-lg" data-i18n="next">Niveau suivant ➜</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL 4 -->
+  <div id="lvl4" class="level-section hidden glass rounded-3xl p-4 md:p-6 shadow-xl">
+    <h2 class="text-2xl md:text-3xl font-black" data-i18n="l4Title">🌈 Mission 4 : Trie les substances selon leur pH</h2>
+    <p data-i18n="l4Text">Acide si pH &lt; 7, neutre si pH = 7, basique si pH &gt; 7.</p>
+    <div class="max-w-2xl mx-auto mt-5">
+      <div class="text-center font-bold"><span id="sortProgress"></span></div>
+      <div id="sortCard" class="bg-gradient-to-br from-yellow-50 to-cyan-50 border-4 border-purple-200 rounded-3xl p-6 text-center mt-3 pop"></div>
+      <div class="grid grid-cols-3 gap-2 mt-4">
+        <button onclick="sortAnswer('acid')" class="bg-red-500 text-white font-black py-4 rounded-2xl">🍋 <span data-i18n="acid">Acide</span><br><small>pH &lt; 7</small></button>
+        <button onclick="sortAnswer('neutral')" class="bg-green-500 text-white font-black py-4 rounded-2xl">💧 <span data-i18n="neutral">Neutre</span><br><small>pH = 7</small></button>
+        <button onclick="sortAnswer('base')" class="bg-blue-600 text-white font-black py-4 rounded-2xl">🧼 <span data-i18n="base">Basique</span><br><small>pH &gt; 7</small></button>
+      </div>
+      <div id="sortFeedback" class="mt-3 text-center font-bold min-h-[50px]"></div>
+      <div class="ph-scale mt-2"><div id="sortMarker" class="ph-marker" style="left:50%"></div></div>
+      <button id="next4" onclick="unlockAndGo(5)" class="hidden w-full mt-3 bg-green-500 text-white font-black py-3 rounded-full text-lg" data-i18n="next">Niveau suivant ➜</button>
+    </div>
+  </div>
+
+  <!-- LEVEL 5 QUIZ -->
+  <div id="lvl5" class="level-section hidden glass rounded-3xl p-4 md:p-6 shadow-xl">
+    <h2 class="text-2xl md:text-3xl font-black" data-i18n="l5Title">🏆 Mission 5 : Quiz final du pH</h2>
+    <div class="max-w-3xl mx-auto mt-4">
+      <div class="flex justify-between font-bold"><span id="quizProgress"></span><span>⭐ <span id="quizStars"></span></span></div>
+      <div id="quizBox" class="bg-white border-2 border-purple-200 rounded-3xl p-5 mt-3"></div>
+    </div>
+  </div>
+</section>
+
+<!-- END -->
+<section id="endScreen" class="hidden glass rounded-3xl p-8 shadow-2xl text-center pop">
+  <div class="text-8xl">🏆🧪</div>
+  <h2 class="text-4xl font-black mt-3" data-i18n="endTitle">Félicitations, Maître du pH !</h2>
+  <p class="mt-2" data-i18n="endText">Tu sais trouver les éléments, construire HCl, expliquer sa liaison polaire, son transfert de proton et l’équilibre de l’eau.</p>
+  <div id="finalStars" class="text-6xl my-4">⭐⭐⭐</div>
+  <div class="text-2xl font-black">🏆 <span id="finalScore">0</span> pts</div>
+  <div id="finalBadge" class="inline-block mt-3 bg-purple-600 text-white px-5 py-2 rounded-full font-black"></div>
+  <div class="grid md:grid-cols-3 gap-3 mt-6 text-start text-sm">
+    <div class="bg-red-50 p-3 rounded-xl">✅ HCl + H₂O → H₃O⁺ + Cl⁻</div>
+    <div class="bg-blue-50 p-3 rounded-xl">✅ 2H₂O ⇌ H₃O⁺ + HO⁻ ; Ke=10⁻¹⁴</div>
+    <div class="bg-green-50 p-3 rounded-xl">✅ pH=−log[H₃O⁺] ; acide ↓pH, base ↑pH</div>
+  </div>
+  <button onclick="location.reload()" class="mt-6 bg-green-500 text-white text-xl font-black px-8 py-4 rounded-full" data-i18n="replay">🔁 Rejouer</button>
+</section>
+
+<div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-5 z-[999] hidden bg-slate-900 text-white px-5 py-3 rounded-full font-bold shadow-2xl max-w-[92vw] text-center"></div>
+<p class="text-center text-white/80 text-xs mt-5 pb-4">HCl • H₃O⁺ • HO⁻ • pH = −log[H₃O⁺] • 25°C • Ke = 10⁻¹⁴</p>
+</main>
+
+<script>
+const I={
+fr:{title:"Le Laboratoire du pH",subtitle:"Acides, eau et ions H₃O⁺ / HO⁻",heroTitle:"Explore le pH, construis HCl et deviens maître des ions !",heroText:"Utilise le tableau de Mendeleïev, trouve H, Cl, O et Na, construis des molécules, observe le transfert de proton H⁺ vers H₂O et comprends pourquoi H₃O⁺ et HO⁻ viennent de l’auto-ionisation de l’eau.",startBtn:"▶ Commencer l’aventure",whatPh:"Qu’est-ce que le pH ?",whatPhText:"pH = −log[H₃O⁺]. Il mesure l’acidité. pH < 7 : acide, pH = 7 : neutre, pH > 7 : basique (à 25°C).",autoTitle:"Auto-ionisation de l’eau",autoText:"2 H₂O ⇌ H₃O⁺ + HO⁻. Dans l’eau pure, [H₃O⁺]=[HO⁻]=10⁻⁷ mol/L donc pH=7. Produit ionique : [H₃O⁺]×[HO⁻]=10⁻¹⁴.",bondTitle:"Liaison H–Cl : covalente polaire",bondText:"χ(H)=2,20 et χ(Cl)=3,16. Différence = 0,96 : le doublet est attiré vers Cl. H porte δ+ et Cl δ−. Ce n’est pas ionique dans HCl moléculaire.",missions:"🎯 Tes missions",scaleTitle:"🌈 Échelle de pH",scaleText:"Rouge = très acide • Vert = neutre • Violet = très basique. Chaque unité de pH multiplie/divise [H₃O⁺] par 10 !",level:"Niveau",nav1:"Éléments",nav2:"Molécules",nav3:"Laboratoire",nav4:"Tri pH",nav5:"Quiz final",l1Title:"🔎 Mission 1 : Chasse aux éléments dans le tableau de Mendeleïev",l1Text:"Clique sur les éléments demandés. Observe leur numéro atomique Z, leur famille et leur électronégativité χ.",find:"🎯 Trouve :",inventory:"🎒 Ton inventaire",next:"Niveau suivant ➜",l2Title:"🧩 Mission 2 : Construis HCl puis H₂O",l2Text:"Clique sur les atomes pour les ajouter dans la zone de construction, puis valide. Attention aux proportions !",buildHelp:"HCl : 1 H + 1 Cl • H₂O : 2 H + 1 O. La molécule d’eau sera nécessaire pour recevoir le proton H⁺.",validate:"✅ Valider la molécule",clear:"Effacer",theoryBond:"📚 Théorie : pourquoi H–Cl est polaire ?",theoryBondText:"Cl est plus électronégatif que H. Le doublet liant est plus proche de Cl : Cl δ−, H δ+. C’est une liaison covalente polaire (polarisée). Lors de la dissolution, cette polarité aide l’eau à arracher H⁺, mais H⁺ libre n’existe presque pas en solution : il se fixe sur H₂O.",l3Title:"⚗️ Mission 3 : Laboratoire — dissolution de HCl dans l’eau",transferTitle:"👀 Transfert de proton : HCl donne H⁺ à H₂O",stage1:"Liaison covalente polaire H–Cl",stage2:"L’oxygène de l’eau attire H⁺ grâce à ses doublets",stage3:"Produits : ion oxonium/hydronium + ion chlorure",playTransfer:"▶ Voir le transfert H⁺",beaker:"Bécher",phMeter:"pH-mètre",keNote:"⚖️ Toujours : [H₃O⁺]×[HO⁻]=10⁻¹⁴ à 25°C. Si [H₃O⁺] ↑, alors [HO⁻] ↓.",resetWater:"💧 Eau pure",dilute:"Diluer (+eau)",labGoals:"🎯 Objectifs du labo",misconTitle:"⚠️ Idée fausse à éviter :",misconText:"La dissolution de HCl ne crée PAS H₃O⁺ et HO⁻ en quantités égales. HCl crée H₃O⁺ + Cl⁻. HO⁻ vient seulement de l’auto-ionisation de l’eau et diminue quand on ajoute un acide.",l4Title:"🌈 Mission 4 : Trie les substances selon leur pH",l4Text:"Acide si pH < 7, neutre si pH = 7, basique si pH > 7.",acid:"Acide",neutral:"Neutre",base:"Basique",l5Title:"🏆 Mission 5 : Quiz final du pH",endTitle:"Félicitations, Maître du pH !",endText:"Tu sais trouver les éléments, construire HCl, expliquer sa liaison polaire, son transfert de proton et l’équilibre de l’eau.",replay:"🔁 Rejouer",correct:"✅ Correct !",wrong:"❌ Pas tout à fait...",found:"trouvé ! +50 pts",buildHCl:"🎯 Construis : HCl (1 hydrogène + 1 chlore)",buildH2O:"🎯 Construis : H₂O (2 hydrogènes + 1 oxygène)",buildDone:"✅ Molécules construites ! Direction le laboratoire.",pureWater:"Eau pure",acidic:"Acide",basic:"Basique",veryAcid:"Très acide",veryBase:"Très basique",goal1:"Voir le transfert de proton",goal2:"Atteindre pH ≤ 3 avec HCl",goal3:"Atteindre pH ≥ 10 avec NaOH",clickEl:"Clique sur un élément pour voir ses propriétés.",name:"Nom",atomic:"Numéro atomique Z",electroneg:"Électronégativité χ"},
+ar:{title:"مختبر الأس الهيدروجيني pH",subtitle:"الأحماض والماء وأيونات H₃O⁺ / HO⁻",heroTitle:"اكتشف pH، ابنِ HCl وكن سيد الأيونات!",heroText:"استعمل جدول مندلييف، اعثر على H و Cl و O و Na، ابنِ الجزيئات، لاحظ انتقال البروتون H⁺ إلى H₂O وافهم لماذا يرتبط H₃O⁺ و HO⁻ بالتأين الذاتي للماء.",startBtn:"▶ ابدأ المغامرة",whatPh:"ما هو pH ؟",whatPhText:"pH = −log[H₃O⁺]. يقيس الحمضية. pH < 7 : حمضي، pH = 7 : معتدل، pH > 7 : قاعدي (عند 25°C).",autoTitle:"التأين الذاتي للماء",autoText:"2 H₂O ⇌ H₃O⁺ + HO⁻. في الماء النقي، [H₃O⁺]=[HO⁻]=10⁻⁷ mol/L إذن pH=7. الجداء الأيوني: [H₃O⁺]×[HO⁻]=10⁻¹⁴.",bondTitle:"رابطة H–Cl : تساهمية قطبية",bondText:"χ(H)=2,20 و χ(Cl)=3,16. الفرق = 0,96 : الزوج الرابط ينجذب نحو Cl. يحمل H شحنة δ+ و Cl شحنة δ−. ليست أيونية في HCl الجزيئي.",missions:"🎯 مهامك",scaleTitle:"🌈 سلم pH",scaleText:"أحمر = حمضي جدا • أخضر = معتدل • بنفسجي = قاعدي جدا. كل وحدة pH تضرب/تقسم [H₃O⁺] على 10!",level:"المستوى",nav1:"العناصر",nav2:"الجزيئات",nav3:"المختبر",nav4:"فرز pH",nav5:"الاختبار",l1Title:"🔎 المهمة 1 : ابحث عن العناصر في جدول مندلييف",l1Text:"انقر على العناصر المطلوبة. لاحظ عددها الذري Z وعائلتها وكهرسلبيتها χ.",find:"🎯 اعثر على :",inventory:"🎒 مخزونك",next:"المستوى التالي ➜",l2Title:"🧩 المهمة 2 : ابنِ HCl ثم H₂O",l2Text:"انقر على الذرات لإضافتها إلى منطقة البناء ثم تحقق. انتبه إلى النسب!",buildHelp:"HCl : ذرة H واحدة + ذرة Cl واحدة • H₂O : ذرتا H + ذرة O. سيحتاج الماء لاستقبال البروتون H⁺.",validate:"✅ التحقق من الجزيء",clear:"مسح",theoryBond:"📚 النظرية : لماذا رابطة H–Cl قطبية؟",theoryBondText:"الكلور أكثر كهرسلبية من الهيدروجين. الزوج الرابط أقرب إلى Cl : إذن Cl δ− و H δ+. إنها رابطة تساهمية مستقطبة. أثناء الذوبان تساعد هذه القطبية الماء على انتزاع H⁺، لكن H⁺ الحر لا يوجد تقريبا في المحلول: يرتبط بـ H₂O.",l3Title:"⚗️ المهمة 3 : المختبر — ذوبان HCl في الماء",transferTitle:"👀 انتقال البروتون : HCl يعطي H⁺ إلى H₂O",stage1:"رابطة تساهمية قطبية H–Cl",stage2:"أكسجين الماء يجذب H⁺ بفضل أزواجه الحرة",stage3:"النواتج : أيون الأوكسونيوم/الهيدرونيوم + أيون الكلوريد",playTransfer:"▶ شاهد انتقال H⁺",beaker:"الكأس",phMeter:"مقياس pH",keNote:"⚖️ دائما : [H₃O⁺]×[HO⁻]=10⁻¹⁴ عند 25°C. إذا ارتفع [H₃O⁺] فإن [HO⁻] ينخفض.",resetWater:"💧 ماء نقي",dilute:"خفف (+ماء)",labGoals:"🎯 أهداف المختبر",misconTitle:"⚠️ فكرة خاطئة يجب تجنبها :",misconText:"ذوبان HCl لا يخلق H₃O⁺ و HO⁻ بكميات متساوية. HCl يخلق H₃O⁺ + Cl⁻. أما HO⁻ فيأتي فقط من التأين الذاتي للماء وينخفض عند إضافة حمض.",l4Title:"🌈 المهمة 4 : صنف المواد حسب pH",l4Text:"حمضي إذا pH < 7، معتدل إذا pH = 7، قاعدي إذا pH > 7.",acid:"حمضي",neutral:"معتدل",base:"قاعدي",l5Title:"🏆 المهمة 5 : الاختبار النهائي حول pH",endTitle:"مبروك، يا بطل pH !",endText:"أنت تعرف إيجاد العناصر، بناء HCl، شرح رابطته القطبية، انتقال البروتون وتوازن الماء.",replay:"🔁 العب مجددا",correct:"✅ صحيح!",wrong:"❌ ليس تماما...",found:"تم العثور عليه! +50 نقطة",buildHCl:"🎯 ابنِ : HCl (هيدروجين واحد + كلور واحد)",buildH2O:"🎯 ابنِ : H₂O (هيدروجينان + أكسجين واحد)",buildDone:"✅ تم بناء الجزيئات! إلى المختبر.",pureWater:"ماء نقي",acidic:"حمضي",basic:"قاعدي",veryAcid:"حمضي جدا",veryBase:"قاعدي جدا",goal1:"مشاهدة انتقال البروتون",goal2:"الوصول إلى pH ≤ 3 بواسطة HCl",goal3:"الوصول إلى pH ≥ 10 بواسطة NaOH",clickEl:"انقر على عنصر لعرض خصائصه.",name:"الاسم",atomic:"العدد الذري Z",electroneg:"الكهرسلبية χ"}
+};
+const T=k=>(I[state.lang]&&I[state.lang][k])||I.fr[k]||k;
+let state={lang:'fr',score:0,level:1,unlocked:1,sound:true,found:{},selectedEl:null,build:[],builtHCl:false,builtH2O:false,labPh:7,acidAdded:0,baseAdded:0,goals:{transfer:false,acid:false,base:false},sortIdx:0,sortDone:false,quizIdx:0,quizAnswered:false,quizCorrect:0};
+let audioCtx=null;
+function sfx(type){if(!state.sound)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();let t=audioCtx.currentTime;let notes=type==='good'?[523,659,784]:type==='bad'?[180,140]:[440];notes.forEach((f,i)=>{let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.type=type==='bad'?'sawtooth':'sine';g.gain.setValueAtTime(.15,t+i*.09);g.gain.exponentialRampToValueAtTime(.001,t+i*.09+.18);o.connect(g);g.connect(audioCtx.destination);o.start(t+i*.09);o.stop(t+i*.09+.2)})}catch(e){}}
+function toast(msg,ms=2200){let el=document.getElementById('toast');el.textContent=msg;el.classList.remove('hidden');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.add('hidden'),ms)}
+function addScore(n){state.score=Math.max(0,state.score+n);document.getElementById('score').textContent=state.score;updateProgress()}
+function confetti(){for(let i=0;i<24;i++){let d=document.createElement('div');d.className='confetti';d.style.left=(Math.random()*95)+'vw';d.style.top='-20px';d.style.background=['#ef4444','#22c55e','#3b82f6','#eab308','#a855f7'][i%5];d.style.transform=`rotate(${Math.random()*360}deg)`;document.body.appendChild(d);setTimeout(()=>d.remove(),1500)}}
+function updateProgress(){let p=Math.min(100,((state.level-1)/5*100)+(state.score/1100*25));if(p>100)p=100;document.getElementById('progressBar').style.width=Math.max(6,p)+'%';document.getElementById('levelNum').textContent=state.level;let rank=state.score>800?'🏅 Expert des ions':state.score>450?'🔬 Chimiste confirmé':state.score>180?'🧪 Explorateur':'🧑‍🔬 Apprenti chimiste';if(state.lang==='ar')rank=state.score>800?'🏅 خبير الأيونات':state.score>450?'🔬 كيميائي متمكن':state.score>180?'🧪 مستكشف':'🧑‍🔬 كيميائي مبتدئ';document.getElementById('rankText').textContent=rank}
+
+const ELEMENTS=[
+{s:'H',z:1,x:1,y:1,c:'#f8fafc',txt:'#111827',fr:'Hydrogène',ar:'الهيدروجين',eg:2.20},{s:'He',z:2,x:18,y:1,c:'#a855f7',fr:'Hélium',ar:'الهيليوم',eg:'—'},
+{s:'Li',z:3,x:1,y:2,c:'#ef4444',fr:'Lithium',ar:'الليثيوم',eg:0.98},{s:'Be',z:4,x:2,y:2,c:'#f97316',fr:'Béryllium',ar:'البيريليوم',eg:1.57},{s:'B',z:5,x:13,y:2,c:'#84cc16',fr:'Bore',ar:'البورون',eg:2.04},{s:'C',z:6,x:14,y:2,c:'#0ea5e9',fr:'Carbone',ar:'الكربون',eg:2.55},{s:'N',z:7,x:15,y:2,c:'#0ea5e9',fr:'Azote',ar:'الأزوت / النيتروجين',eg:3.04},{s:'O',z:8,x:16,y:2,c:'#dc2626',fr:'Oxygène',ar:'الأكسجين',eg:3.44},{s:'F',z:9,x:17,y:2,c:'#22c55e',fr:'Fluor',ar:'الفلور',eg:3.98},{s:'Ne',z:10,x:18,y:2,c:'#a855f7',fr:'Néon',ar:'النيون',eg:'—'},
+{s:'Na',z:11,x:1,y:3,c:'#ef4444',fr:'Sodium',ar:'الصوديوم',eg:0.93},{s:'Mg',z:12,x:2,y:3,c:'#f97316',fr:'Magnésium',ar:'المغنيسيوم',eg:1.31},{s:'Al',z:13,x:13,y:3,c:'#64748b',fr:'Aluminium',ar:'الألومنيوم',eg:1.61},{s:'Si',z:14,x:14,y:3,c:'#84cc16',fr:'Silicium',ar:'السيليسيوم',eg:1.90},{s:'P',z:15,x:15,y:3,c:'#0ea5e9',fr:'Phosphore',ar:'الفوسفور',eg:2.19},{s:'S',z:16,x:16,y:3,c:'#eab308',fr:'Soufre',ar:'الكبريت',eg:2.58},{s:'Cl',z:17,x:17,y:3,c:'#22c55e',fr:'Chlore',ar:'الكلور',eg:3.16},{s:'Ar',z:18,x:18,y:3,c:'#a855f7',fr:'Argon',ar:'الأرغون',eg:'—'},
+{s:'K',z:19,x:1,y:4,c:'#ef4444',fr:'Potassium',ar:'البوتاسيوم',eg:0.82},{s:'Ca',z:20,x:2,y:4,c:'#f97316',fr:'Calcium',ar:'الكالسيوم',eg:1.00},{s:'Fe',z:26,x:8,y:4,c:'#78716c',fr:'Fer',ar:'الحديد',eg:1.83},{s:'Cu',z:29,x:11,y:4,c:'#b45309',fr:'Cuivre',ar:'النحاس',eg:1.90},{s:'Zn',z:30,x:12,y:4,c:'#64748b',fr:'Zinc',ar:'الزنك',eg:1.65},{s:'Br',z:35,x:17,y:4,c:'#16a34a',fr:'Brome',ar:'البروم',eg:2.96},{s:'Ag',z:47,x:11,y:5,c:'#94a3b8',fr:'Argent',ar:'الفضة',eg:1.93},{s:'I',z:53,x:17,y:5,c:'#16a34a',fr:'Iode',ar:'اليود',eg:2.66},{s:'Au',z:79,x:11,y:6,c:'#eab308',fr:'Or',ar:'الذهب',eg:2.54},{s:'Hg',z:80,x:12,y:6,c:'#94a3b8',fr:'Mercure',ar:'الزئبق',eg:2.00},{s:'Pb',z:82,x:14,y:6,c:'#475569',fr:'Plomb',ar:'الرصاص',eg:2.33}
+];
+const TARGETS=['H','Cl','O','Na'];
+
+function renderPeriodic(){
+ let box=document.getElementById('periodic');box.innerHTML='';
+ for(let y=1;y<=6;y++)for(let x=1;x<=18;x++){
+   let e=ELEMENTS.find(v=>v.x===x&&v.y===y);
+   if(!e){let d=document.createElement('div');d.className='empty-cell';box.appendChild(d);continue}
+   let b=document.createElement('button');b.className='el'+(state.found[e.s]?' el-found':'');b.style.background=e.c;b.style.color=e.txt||'#fff';b.style.gridColumn=x;b.style.gridRow=y;
+   b.innerHTML=`<small>${e.z}</small>${e.s}<small>${state.lang==='ar'?e.ar:e.fr}</small>`;b.onclick=()=>clickElement(e);box.appendChild(b);
+ }
+ updateInventory();updateTargetPrompt();
+}
+function elementName(e){return state.lang==='ar'?e.ar:e.fr}
+function clickElement(e){
+ state.selectedEl=e;sfx('click');
+ document.getElementById('elementInfo').innerHTML=`<div class="text-4xl font-black" style="color:${e.c==='#f8fafc'?'#111':e.c}">${e.s}</div><b>${T('name')}:</b> ${elementName(e)}<br><b>${T('atomic')}:</b> ${e.z}<br><b>${T('electroneg')}:</b> ${e.eg}<br><span class="text-sm">${e.s==='H'?'💡 Le plus léger, δ+ dans HCl':e.s==='Cl'?'💡 Halogène très électronégatif, δ− dans HCl':e.s==='O'?'💡 Dans H₂O, il reçoit H⁺ pour former H₃O⁺':e.s==='Na'?'💡 Métal alcalin, forme Na⁺ avec HO⁻ dans NaOH':''}</span>`;
+ if(TARGETS.includes(e.s)&&!state.found[e.s]){state.found[e.s]=true;addScore(50);sfx('good');confetti();toast(`${e.s} — ${elementName(e)} ${T('found')}`);renderPeriodic();checkLevel1()}
+ else if(TARGETS.includes(e.s)){toast(e.s+' ✓')}
+ else{let el=document.getElementById('elementInfo');el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');sfx('bad')}
+}
+function updateTargetPrompt(){
+ let missing=TARGETS.filter(s=>!state.found[s]);
+ let prompt=document.getElementById('targetPrompt'),hint=document.getElementById('targetHint');
+ if(!missing.length){prompt.textContent=state.lang==='ar'?'🎉 وجدت العناصر الأربعة!':'🎉 Tous trouvés !';hint.textContent='H • Cl • O • Na';return}
+ let s=missing[0],e=ELEMENTS.find(v=>v.s===s);
+ prompt.textContent=`${s} — ${elementName(e)}`;
+ hint.innerHTML=state.lang==='ar'?`تلميح: العدد الذري Z=${e.z} — الموضع: العمود ${e.x}، السطر ${e.y}`:`Indice : Z=${e.z} — colonne ${e.x}, période ${e.y}`;
+}
+function updateInventory(){
+ let inv=document.getElementById('inventory');inv.innerHTML=TARGETS.map(s=>{let e=ELEMENTS.find(v=>v.s===s);let ok=state.found[s];return `<div class="rounded-xl p-2 text-center font-black text-white ${ok?'':'opacity-40 grayscale'}" style="background:${e.c};color:${e.txt||'#fff'}">${s}<div class="text-[10px] font-bold">${elementName(e)}</div><div>${ok?'✅':'🔒'}</div></div>`}).join('');
+}
+function checkLevel1(){if(TARGETS.every(s=>state.found[s])){document.getElementById('next1').classList.remove('hidden');toast(state.lang==='ar'?'أحسنت! المستوى التالي مفتوح':'Bravo ! Niveau suivant débloqué 🎉')}}
+
+function addAtom(a){state.build.push(a);sfx('click');renderBuild()}
+function clearBuild(){state.build=[];renderBuild()}
+function renderBuild(){
+ let colors={H:'background:#f1f5f9;color:#111;border:3px solid #94a3b8',Cl:'background:#22c55e;color:white',O:'background:#ef4444;color:white'};
+ document.getElementById('workArea').innerHTML=state.build.length?state.build.map(a=>`<div class="w-14 h-14 rounded-full grid place-items-center text-xl font-black pop" style="${colors[a]}">${a}</div>`).join('<div class="font-black text-2xl">+</div>'):`<span class="text-slate-400 font-bold">${state.lang==='ar'?'انقر على الذرات لبناء الجزيء':'Clique sur les atomes pour construire'}</span>`;
+ document.getElementById('buildTarget').textContent=!state.builtHCl?T('buildHCl'):!state.builtH2O?T('buildH2O'):T('buildDone');
+}
+function countBuild(){let m={};state.build.forEach(a=>m[a]=(m[a]||0)+1);return m}
+function validateBuild(){
+ let m=countBuild();
+ if(!state.builtHCl && m.H===1&&m.Cl===1&&state.build.length===2){state.builtHCl=true;addScore(100);sfx('good');confetti();document.getElementById('moleculeShow').innerHTML=moleculeHCl();toast(state.lang==='ar'?'HCl صحيح! رابطة تساهمية قطبية':'HCl correct ! Liaison covalente polaire 🎉');clearBuild();renderBuild()}
+ else if(state.builtHCl&&!state.builtH2O&&m.H===2&&m.O===1&&state.build.length===3){state.builtH2O=true;addScore(100);sfx('good');confetti();document.getElementById('moleculeShow').innerHTML=moleculeHCl()+moleculeH2O();document.getElementById('next2').classList.remove('hidden');toast(state.lang==='ar'?'H₂O صحيح! جاهز للمختبر':'H₂O correct ! Prêt pour le labo 🎉');clearBuild();renderBuild()}
+ else{document.getElementById('workArea').classList.remove('shake');void document.getElementById('workArea').offsetWidth;document.getElementById('workArea').classList.add('shake');sfx('bad');toast(T('wrong')+' '+(state.lang==='ar'?'تحقق من الأعداد':'Vérifie les nombres d’atomes'))}
+}
+function moleculeHCl(){return `<div class="bg-white border-2 border-green-300 rounded-2xl p-4 pop"><div class="font-black mb-2">✅ HCl — ${state.lang==='ar'?'كلوريد الهيدروجين':'chlorure d’hydrogène'}</div><div class="flex items-center gap-2 max-w-md mx-auto"><span class="w-14 h-14 rounded-full bg-slate-100 border-4 grid place-items-center font-black">H<br><small class="text-red-500">δ+</small></span><div class="mol-bond"></div><span class="w-16 h-16 rounded-full bg-green-500 text-white grid place-items-center font-black">Cl<br><small>δ−</small></span></div><p class="text-sm mt-2">χ(Cl) 3,16 &gt; χ(H) 2,20 → Δχ=0,96 → <b>${state.lang==='ar'?'رابطة تساهمية مستقطبة':'liaison covalente polaire'}</b>. ${state.lang==='ar'?'القطب الموجب نحو H.':'Dipôle orienté vers Cl.'}</p></div>`}
+function moleculeH2O(){return `<div class="bg-white border-2 border-red-300 rounded-2xl p-4 mt-3 pop"><div class="font-black mb-2">✅ H₂O — ${state.lang==='ar'?'الماء':'eau'}</div><div class="text-5xl text-center">H<br>╲<span class="text-red-500 font-black">O</span>╱<br>H</div><p class="text-sm mt-2">${state.lang==='ar'?'جزيء منحني. أكسجينه يستقبل H⁺ ليصبح H₃O⁺.':'Molécule coudée. Son oxygène peut recevoir H⁺ pour devenir H₃O⁺.'}</p></div>`}
+
+function fmtExp(ph){let exp=-ph;return `1.0×10${supNum(exp)}`}
+function supNum(n){let map={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','1':'¹'};return String(n).split('').map(c=>map[c]||c).join('')}
+function phColor(ph){if(ph<=2)return'#ef4444';if(ph<=4)return'#f97316';if(ph<=6)return'#facc15';if(ph<8)return'#22c55e';if(ph<=10)return'#38bdf8';if(ph<=12)return'#818cf8';return'#a855f7'}
+function phLabel(ph){if(ph===7)return T('neutral');if(ph<3)return T('veryAcid');if(ph<7)return T('acidic');if(ph>11)return T('veryBase');return T('basic')}
+function updateLab(){
+ let ph=state.labPh;
+ document.getElementById('phValue').textContent=ph.toFixed(1);
+ document.getElementById('phClass').textContent=phLabel(ph)+(ph===7?' — '+T('pureWater'):'');
+ document.getElementById('labWater').style.background=phColor(ph);
+ document.getElementById('phMarkerLab').style.left=`calc(${(ph/14)*100}% - 3px)`;
+ document.getElementById('concH').textContent=fmtExp(ph);document.getElementById('concOH').textContent=fmtExp(14-ph);
+ document.getElementById('barH').style.width=((14-ph)/14*100)+'%';document.getElementById('barOH').style.width=(ph/14*100)+'%';
+ document.getElementById('beakerLabel').textContent=ph===7?T('pureWater'):ph<7?`HCl (aq) — ${state.acidAdded}×`:`NaOH (aq) — ${state.baseAdded}×`;
+ let layer=document.getElementById('ionLayer');layer.innerHTML='';
+ let ions=[];
+ let hCount=ph===7?3:ph<7?3+(7-ph)*2:Math.max(0,3-(ph-7)*1);
+ let ohCount=ph===7?3:ph>7?3+(ph-7)*2:Math.max(0,3-(7-ph)*1);
+ let clCount=ph<7?(7-ph)*2:Math.max(0,(state.acidAdded-state.baseAdded))*1;
+ let naCount=ph>7?(ph-7)*2:0;
+ for(let i=0;i<hCount;i++)ions.push(['H₃O⁺','#ef4444']);for(let i=0;i<ohCount;i++)ions.push(['HO⁻','#2563eb']);for(let i=0;i<clCount;i++)ions.push(['Cl⁻','#16a34a']);for(let i=0;i<naCount;i++)ions.push(['Na⁺','#7c3aed']);
+ ions.slice(0,28).forEach((ion,i)=>{let s=document.createElement('span');s.className='ion';s.textContent=ion[0];s.style.background=ion[1];s.style.left=(5+(i*29)%82)+'%';s.style.top=(8+(i*37)%78)+'%';s.style.animationDelay=(i*.17)+'s';layer.appendChild(s)});
+ for(let i=0;i<5;i++){let b=document.createElement('div');b.className='bubble';let sz=6+Math.random()*12;b.style.width=b.style.height=sz+'px';b.style.left=(Math.random()*90)+'%';b.style.bottom='5px';b.style.animationDelay=(Math.random()*2)+'s';document.getElementById('labWater').appendChild(b);setTimeout(()=>b.remove(),3200)}
+ let goals=[['transfer',T('goal1')],['acid',T('goal2')],['base',T('goal3')]];
+ document.getElementById('labGoals').innerHTML=goals.map(g=>`<li>${state.goals[g[0]]?'✅':'⬜'} ${g[1]}</li>`).join('');
+ if(state.goals.transfer&&state.goals.acid&&state.goals.base)document.getElementById('next3').classList.remove('hidden');
+}
+function splash(){sfx('click');for(let i=0;i<3;i++)setTimeout(()=>sfx('click'),i*70)}
+function addAcid(){if(state.labPh>0)state.labPh--;state.acidAdded++;splash();updateLab();if(state.labPh<=3&&!state.goals.acid){state.goals.acid=true;addScore(50);sfx('good');toast('pH ≤ 3 ✅ +50')}else addScore(5);updateLab();toast('HCl + H₂O → H₃O⁺ + Cl⁻  •  [HO⁻] ↓')}
+function addBase(){if(state.labPh<14)state.labPh++;state.baseAdded++;splash();updateLab();if(state.labPh>=10&&!state.goals.base){state.goals.base=true;addScore(50);sfx('good');toast('pH ≥ 10 ✅ +50')}else addScore(5);updateLab();toast('NaOH → Na⁺ + HO⁻  •  H₃O⁺ + HO⁻ → 2H₂O')}
+function addWaterDilute(){if(state.labPh<7)state.labPh++;else if(state.labPh>7)state.labPh--;sfx('click');updateLab();toast(state.lang==='ar'?'التخفيف يقرب pH من 7':'La dilution rapproche le pH de 7')}
+function resetLab(){state.labPh=7;state.acidAdded=0;state.baseAdded=0;updateLab();toast('2H₂O ⇌ H₃O⁺ + HO⁻  •  pH=7')}
+function playTransfer(){
+ let a=document.getElementById('stageA'),b=document.getElementById('stageB'),c=document.getElementById('stageC'),txt=document.getElementById('transferText');
+ c.style.opacity=.4;a.style.transform='';b.style.transform='';
+ txt.textContent=state.lang==='ar'?'1) رابطة H–Cl مستقطبة: H δ+ و Cl δ-':'1) Liaison H–Cl polarisée : H δ+, Cl δ−';
+ setTimeout(()=>{a.style.transform='translateX(18px) scale(1.05)';b.style.transform='scale(1.08)';txt.textContent=state.lang==='ar'?'2) H⁺ ينتقل إلى زوج حر على أكسجين الماء':'2) H⁺ se transfère vers un doublet libre de l’oxygène de l’eau';sfx('click')},900);
+ setTimeout(()=>{c.style.opacity=1;c.style.transform='scale(1.06)';txt.innerHTML=state.lang==='ar'?'3) النتيجة: <b>HCl + H₂O → H₃O⁺ + Cl⁻</b> — لا يوجد H⁺ حر!':'3) Résultat : <b>HCl + H₂O → H₃O⁺ + Cl⁻</b> — pas de H⁺ libre !';sfx('good');if(!state.goals.transfer){state.goals.transfer=true;addScore(50);confetti()}updateLab()},2100);
+}
+
+const SUBS=[
+{emoji:'🍋',fr:'Jus de citron',ar:'عصير الليمون',ph:2,cat:'acid'},{emoji:'🍶',fr:'Vinaigre',ar:'الخل',ph:3,cat:'acid'},{emoji:'☕',fr:'Café',ar:'القهوة',ph:5,cat:'acid'},{emoji:'🥛',fr:'Lait',ar:'الحليب',ph:6,cat:'acid'},{emoji:'💧',fr:'Eau pure',ar:'الماء النقي',ph:7,cat:'neutral'},{emoji:'🧁',fr:'Bicarbonate',ar:'بيكربونات الصوديوم',ph:9,cat:'base'},{emoji:'🧼',fr:'Eau savonneuse',ar:'ماء الصابون',ph:10,cat:'base'},{emoji:'🧴',fr:'Eau de Javel diluée',ar:'ماء جافيل مخفف',ph:13,cat:'base'}];
+function renderSort(){
+ if(state.sortIdx>=SUBS.length){document.getElementById('sortCard').innerHTML=`<div class="text-6xl">🎉</div><div class="font-black text-2xl">${state.lang==='ar'?'أنهيت الفرز!':'Tri terminé !'}</div>`;document.getElementById('next4').classList.remove('hidden');return}
+ let s=SUBS[state.sortIdx];
+ document.getElementById('sortProgress').textContent=(state.lang==='ar'?'المادة':'Substance')+` ${state.sortIdx+1}/${SUBS.length}`;
+ document.getElementById('sortCard').innerHTML=`<div class="text-7xl">${s.emoji}</div><div class="text-2xl font-black mt-2">${state.lang==='ar'?s.ar:s.fr}</div><div class="text-slate-500">${state.lang==='ar'?'هل هي حمضية أم معتدلة أم قاعدية؟':'Acide, neutre ou basique ?'}</div>`;
+ document.getElementById('sortMarker').style.left='50%';
+}
+function sortAnswer(cat){
+ if(state.sortDone||state.sortIdx>=SUBS.length)return;let s=SUBS[state.sortIdx];state.sortDone=true;
+ document.getElementById('sortMarker').style.left=`calc(${(s.ph/14)*100}% - 3px)`;
+ if(cat===s.cat){addScore(25);sfx('good');document.getElementById('sortFeedback').innerHTML=`<span class="text-green-600">${T('correct')} pH ≈ ${s.ph}</span><br><small>H₃O⁺ ${s.ph<7?'&gt;':s.ph>7?'&lt;':'='} HO⁻</small>`}
+ else{sfx('bad');document.getElementById('sortFeedback').innerHTML=`<span class="text-red-600">${T('wrong')} ${state.lang==='ar'?'الجواب':'Réponse'}: ${T(s.cat==='acid'?'acid':s.cat==='base'?'base':'neutral')} — pH ≈ ${s.ph}</span>`}
+ setTimeout(()=>{state.sortIdx++;state.sortDone=false;document.getElementById('sortFeedback').innerHTML='';renderSort();updateProgress()},1700);
+}
+
+const QUIZ=[
+{qfr:"La liaison H–Cl dans HCl est :",qar:"رابطة H–Cl في HCl هي :",opts:[{fr:"Covalente polaire (δ+ sur H, δ− sur Cl)",ar:"تساهمية قطبية (δ+ على H و δ− على Cl)"},{fr:"Ionique dès le départ",ar:"أيونية منذ البداية"},{fr:"Covalente apolaire",ar:"تساهمية غير قطبية"},{fr:"Métallique",ar:"معدنية"}],c:0,efr:"Δχ=3,16−2,20=0,96 : le doublet est décalé vers Cl, sans transfert total d’électron.",ear:"Δχ=3,16−2,20=0,96 : الزوج منحاز نحو Cl دون انتقال كلي للإلكترون."},
+{qfr:"Que se passe-t-il quand HCl se dissout dans l’eau ?",qar:"ماذا يحدث عند ذوبان HCl في الماء؟",opts:[{fr:"HCl crée H₃O⁺ et HO⁻ en quantités égales",ar:"HCl يخلق H₃O⁺ و HO⁻ بكميات متساوية"},{fr:"HCl + H₂O → H₃O⁺ + Cl⁻ (transfert de H⁺)",ar:"HCl + H₂O → H₃O⁺ + Cl⁻ (انتقال H⁺)"},{fr:"HCl reste intact, rien ne change",ar:"يبقى HCl كما هو ولا يتغير شيء"},{fr:"Il se forme H₂ et Cl₂",ar:"يتكون H₂ و Cl₂"}],c:1,efr:"HCl est un acide fort : réaction totale avec l’eau, transfert de proton vers H₂O.",ear:"HCl حمض قوي: تفاعل تام مع الماء وانتقال بروتون إلى H₂O."},
+{qfr:"Dans l’eau pure, pourquoi [H₃O⁺] = [HO⁻] ?",qar:"في الماء النقي، لماذا [H₃O⁺] = [HO⁻] ؟",opts:[{fr:"À cause de HCl",ar:"بسبب HCl"},{fr:"À cause de l’auto-ionisation : 2H₂O ⇌ H₃O⁺ + HO⁻",ar:"بسبب التأين الذاتي: 2H₂O ⇌ H₃O⁺ + HO⁻"},{fr:"Par hasard, sans équilibre",ar:"بالصدفة دون توازن"},{fr:"Parce que l’eau est basique",ar:"لأن الماء قاعدي"}],c:1,efr:"Chaque auto-ionisation produit un H₃O⁺ et un HO⁻. C’est l’équilibre propre de l’eau.",ear:"كل تأين ذاتي ينتج H₃O⁺ واحدا و HO⁻ واحدا. إنه توازن الماء نفسه."},
+{qfr:"On ajoute un acide dans l’eau. Que devient [HO⁻] ?",qar:"نضيف حمضا إلى الماء. ماذا يحدث لـ [HO⁻] ؟",opts:[{fr:"Elle augmente autant que [H₃O⁺]",ar:"ترتفع بقدر [H₃O⁺]"},{fr:"Elle reste 10⁻⁷ mol/L",ar:"تبقى 10⁻⁷ mol/L"},{fr:"Elle diminue car [H₃O⁺]×[HO⁻]=10⁻¹⁴",ar:"تنخفض لأن [H₃O⁺]×[HO⁻]=10⁻¹⁴"},{fr:"Elle devient nulle instantanément toujours",ar:"تصبح صفرا دائما فورا"}],c:2,efr:"Le produit ionique reste constant à 25°C : si H₃O⁺ augmente, HO⁻ doit diminuer.",ear:"الجداء الأيوني ثابت عند 25°C: إذا ارتفع H₃O⁺ يجب أن ينخفض HO⁻."},
+{qfr:"Une solution a [H₃O⁺]=10⁻³ mol/L. Son pH vaut :",qar:"محلول تركيزه [H₃O⁺]=10⁻³ mol/L. قيمة pH هي:",opts:[{fr:"11",ar:"11"},{fr:"7",ar:"7"},{fr:"3",ar:"3"},{fr:"−3",ar:"−3"}],c:2,efr:"pH=−log(10⁻³)=3. Solution acide.",ear:"pH=−log(10⁻³)=3. محلول حمضي."},
+{qfr:"Une solution de pH = 9 est :",qar:"محلول pH = 9 هو:",opts:[{fr:"Acide, [H₃O⁺] > [HO⁻]",ar:"حمضي، [H₃O⁺] > [HO⁻]"},{fr:"Neutre",ar:"معتدل"},{fr:"Basique, [HO⁻] > [H₃O⁺]",ar:"قاعدي، [HO⁻] > [H₃O⁺"},{fr:"Sans ions",ar:"بدون أيونات"}],c:2,efr:"pH>7 : basique. [H₃O⁺]=10⁻⁹ et [HO⁻]=10⁻⁵ mol/L.",ear:"pH>7 : قاعدي. [H₃O⁺]=10⁻⁹ و [HO⁻]=10⁻⁵ mol/L."}];
+function renderQuiz(){
+ if(state.quizIdx>=QUIZ.length){showEnd();return}
+ let q=QUIZ[state.quizIdx];state.quizAnswered=false;
+ document.getElementById('quizProgress').textContent=`${state.lang==='ar'?'سؤال':'Question'} ${state.quizIdx+1}/${QUIZ.length}`;
+ document.getElementById('quizStars').textContent=state.quizCorrect+'/'+QUIZ.length;
+ document.getElementById('quizBox').innerHTML=`<div class="text-xl font-black mb-4">${state.lang==='ar'?q.qar:q.qfr}</div><div class="space-y-2">${q.opts.map((o,i)=>`<button onclick="answerQuiz(${i})" class="optBtn w-full bg-slate-100 hover:bg-purple-100 border-2 border-slate-200 rounded-2xl p-3 font-bold">${String.fromCharCode(65+i)}. ${state.lang==='ar'?o.ar:o.fr}</button>`).join('')}</div><div id="quizFeedback" class="mt-4"></div>`;
+}
+function answerQuiz(i){
+ if(state.quizAnswered)return;state.quizAnswered=true;let q=QUIZ[state.quizIdx];
+ let fb=document.getElementById('quizFeedback');
+ if(i===q.c){state.quizCorrect++;addScore(50);sfx('good');confetti();fb.innerHTML=`<div class="bg-green-50 border border-green-300 rounded-xl p-3"><b class="text-green-700">${T('correct')} +50</b><br><span class="text-sm">${state.lang==='ar'?q.ear:q.efr}</span></div>`}
+ else{sfx('bad');fb.innerHTML=`<div class="bg-red-50 border border-red-300 rounded-xl p-3"><b class="text-red-700">${T('wrong')}</b><br><span class="text-sm">${state.lang==='ar'?q.ear:q.efr}</span></div>`}
+ fb.innerHTML+=`<button onclick="nextQuiz()" class="mt-3 w-full bg-purple-600 text-white font-black py-3 rounded-full">${state.quizIdx===QUIZ.length-1?(state.lang==='ar'?'🏆 النتيجة النهائية':'🏆 Voir le résultat'):T('next')}</button>`;
+ document.getElementById('quizStars').textContent=state.quizCorrect+'/'+QUIZ.length;
+}
+function nextQuiz(){state.quizIdx++;renderQuiz();window.scrollTo({top:0,behavior:'smooth'})}
+function showEnd(){
+ document.getElementById('gameScreen').classList.add('hidden');document.getElementById('endScreen').classList.remove('hidden');
+ document.getElementById('finalScore').textContent=state.score;
+ let stars=state.score>=750?'⭐⭐⭐':state.score>=450?'⭐⭐☆':'⭐☆☆';document.getElementById('finalStars').textContent=stars;
+ document.getElementById('finalBadge').textContent=state.lang==='ar'?(state.score>=750?'🏅 خبير pH والأيونات':'🎓 شهادة كيميائي pH'):(state.score>=750?'🏅 Expert pH & Ions':'🎓 Certificat Chimiste pH');
+ sfx('good');confetti();setTimeout(confetti,400);
+}
+function goLevel(n){if(n>state.unlocked){toast(state.lang==='ar'?'أكمل المستوى الحالي أولا 🔒':'Termine le niveau actuel d’abord 🔒');sfx('bad');return}showLevel(n)}
+function unlockAndGo(n){state.unlocked=Math.max(state.unlocked,n);showLevel(n);sfx('good')}
+function showLevel(n){state.level=n;document.querySelectorAll('.level-section').forEach(e=>e.classList.add('hidden'));document.getElementById('lvl'+n).classList.remove('hidden');document.querySelectorAll('[data-pill]').forEach(p=>p.classList.toggle('active',+p.dataset.pill===n));updateProgress();window.scrollTo({top:0,behavior:'smooth'})}
+function startGame(){sfx('good');document.getElementById('startScreen').classList.add('hidden');document.getElementById('endScreen').classList.add('hidden');document.getElementById('gameScreen').classList.remove('hidden');showLevel(1);toast(state.lang==='ar'?'ابحث عن H في الجدول!':'Trouve d’abord H dans le tableau !')}
+function toggleSound(){state.sound=!state.sound;document.getElementById('soundBtn').textContent=state.sound?'🔊':'🔇';if(state.sound)sfx('good')}
+function setLang(l){state.lang=l;document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';document.getElementById('btnFr').className='px-3 py-2 rounded-full font-bold '+(l==='fr'?'bg-yellow-400 text-slate-900':'bg-white/20');document.getElementById('btnAr').className='px-3 py-2 rounded-full font-bold '+(l==='ar'?'bg-yellow-400 text-slate-900':'bg-white/20');document.querySelectorAll('[data-i18n]').forEach(el=>{el.innerHTML=T(el.dataset.i18n)});renderMissionList();renderPeriodic();if(state.selectedEl)clickElementSilent();renderBuild();if(state.builtHCl)document.getElementById('moleculeShow').innerHTML=moleculeHCl()+(state.builtH2O?moleculeH2O():'');updateLab();renderSort();if(state.level===5||state.quizIdx>0)renderQuiz();updateProgress()}
+function clickElementSilent(){let e=state.selectedEl;if(!e)return;document.getElementById('elementInfo').innerHTML=`<div class="text-4xl font-black">${e.s}</div><b>${T('name')}:</b> ${elementName(e)}<br><b>${T('atomic')}:</b> ${e.z}<br><b>${T('electroneg')}:</b> ${e.eg}`}
+function renderMissionList(){let fr=["Trouver H, Cl, O, Na dans le tableau périodique","Construire HCl (liaison covalente polaire) et H₂O","Observer HCl + H₂O → H₃O⁺ + Cl⁻ dans le labo","Comprendre 2H₂O ⇌ H₃O⁺ + HO⁻ et Ke=10⁻¹⁴","Trier des substances et réussir le quiz final"];let ar=["اعثر على H و Cl و O و Na في الجدول الدوري","ابنِ HCl (رابطة تساهمية قطبية) و H₂O","لاحظ HCl + H₂O → H₃O⁺ + Cl⁻ في المختبر","افهم 2H₂O ⇌ H₃O⁺ + HO⁻ و Ke=10⁻¹⁴","صنف المواد واجتز الاختبار النهائي"];document.getElementById('missionList').innerHTML=(state.lang==='ar'?ar:fr).map(x=>`<li>${x}</li>`).join('')}
+
+renderMissionList();renderPeriodic();renderBuild();updateLab();renderSort();renderQuiz();updateProgress();
+document.getElementById('elementInfo').innerHTML=T('clickEl');
+</script>
+</body>
+</html>
